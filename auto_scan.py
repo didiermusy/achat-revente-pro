@@ -54,7 +54,7 @@ def push_to_github(data):
         json.dumps(data, indent=4, ensure_ascii=False).encode("utf-8")
     ).decode("utf-8")
     payload = {
-        "message": "🤖 Scan Auto Grosses Marges + État Irréprochable",
+        "message": "Scan Auto Grosses Marges + Etat Irreprochable",
         "content": content_b64
     }
     if sha:
@@ -69,14 +69,14 @@ def send_ntfy_alert(opps):
     for idx, op in enumerate(opps, 1):
         lignes.append(
             f"#{idx} {op['produit']} ({op['etat']}) : +{op['marge_nette']:.0f}€ net "
-            f"(Achat {op['prix_achat']:.0f}€ → Revente {op['prix_revente']:.0f}€ | Neuf {op['prix_neuf_plus_bas']:.0f}€)"
+            f"(Achat {op['prix_achat']:.0f}€ -> Revente {op['prix_revente']:.0f}€ | Neuf {op['prix_neuf_plus_bas']:.0f}€)"
         )
     corps = "\n".join(lignes)
     requests.post(
         f"https://ntfy.sh/{NTFY_TOPIC}",
         data=corps.encode("utf-8"),
         headers={
-            "Title": f"💎🔥 {len(opps)} GROSSE(S) MARGE(S) VALIDÉE(S) !",
+            "Title": f"{len(opps)} GROSSE(S) MARGE(S) VALIDEE(S) !",
             "Priority": "high",
             "Tags": "moneybag,gem,fire"
         }
