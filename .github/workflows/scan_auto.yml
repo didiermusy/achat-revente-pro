@@ -2,7 +2,7 @@ name: Scan Achat-Revente Validé 3 Clics
 
 on:
   schedule:
-    - cron: '30 8 */2 * *'
+    - cron: '*/30 7-9,11-13,17-21 * * *'
   workflow_dispatch:
 
 jobs:
