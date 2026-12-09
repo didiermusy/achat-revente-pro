@@ -4,11 +4,11 @@ import base64
 import requests
 from urllib.parse import quote_plus
 from datetime import datetime
-import google.generativeai as genai
+from google import genai
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GITHUB_TOKEN = os.environ.get("GH_PAT", "")
-NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+GITHUB_TOKEN = os.environ.get("GH_PAT", "").strip()
+NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()
 REPO = "didiermusy/achat-revente-pro"
 DATA_FILE = "achat_revente_pro_db.json"
 
@@ -59,11 +59,9 @@ def send_ntfy(title, message):
 
 def run_filtered_scan():
     if not GEMINI_API_KEY:
-        print("Clé Gemini manquante.")
-        return
+        raise RuntimeError("GEMINI_API_KEY manquante dans les secrets GitHub.")
 
-    genai.configure(api_key=GEMINI_API_KEY)
-    model = genai.GenerativeModel("gemini-2.5-flash")
+    client = genai.Client(api_key=GEMINI_API_KEY)
     date_str = datetime.now().strftime("%d %B %Y")
 
     prompt = f"""
@@ -80,11 +78,13 @@ def run_filtered_scan():
     nom, etat, site_achat, site_revente, prix_reel_marche, prix_plus_bas_net (float), source_prix_bas, prix_affiche (float), prix_negocier (float), frais_achat_port (float), prix_revente (float), frais_revente_estimes (float), marge_euros (float), marge_pct (int), msg_nego, pourquoi, verif.
     """
 
-    resp = model.generate_content(prompt)
+    resp = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
     clean_json = resp.text.strip().replace("```json", "").replace("```", "").strip()
     candidats = json.loads(clean_json)
 
-    # FILTRE AUTOMATIQUE : RÈGLE DES 3 CLICS + MARGE NETTE
     valides = []
     for c in candidats:
         prix_neuf_bas = float(c.get("prix_plus_bas_net", 0))
@@ -97,9 +97,7 @@ def run_filtered_scan():
         cout_total = prix_ach + port_ach
         marge_pct = int(round((marge_nette / cout_total) * 100)) if cout_total > 0 else 0
 
-        # Verrou 1 : Revente d'occasion au moins 15% sous le prix neuf le plus bas du net
         ecart_neuf_ok = prix_rev <= (prix_neuf_bas * 0.85)
-        # Verrou 2 : Marge nette réelle >= 30 € et >= 20 %
         marge_ok = (marge_nette >= 30.0) and (marge_pct >= 20)
 
         if ecart_neuf_ok and marge_ok:
@@ -111,7 +109,6 @@ def run_filtered_scan():
             c["pourquoi"] = f"✅ [VALIDÉ 3 CLICS : Revente {int(prix_rev)}€ vs Neuf bas {int(prix_neuf_bas)}€] " + c.get("pourquoi", "")
             valides.append(c)
 
-    # Tri par plus grosse marge nette et sélection du Top 3 max
     valides.sort(key=lambda x: x["marge_euros"], reverse=True)
     top_valides = valides[:3]
 
