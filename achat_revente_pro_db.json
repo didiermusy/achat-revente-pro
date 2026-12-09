@@ -1,0 +1,30 @@
+{
+  "opportunites": [
+    {
+      "nom": "Casque Bose QuietComfort 45",
+      "etat": "Très bon état",
+      "site_achat": "Vinted",
+      "site_revente": "eBay",
+      "prix_reel_marche": 150.0,
+      "prix_plus_bas_net": 229.0,
+      "source_prix_bas": "Idealo France",
+      "prix_affiche": 140.0,
+      "prix_negocier": 120.0,
+      "frais_achat_port": 5.0,
+      "prix_revente": 175.0,
+      "frais_revente_estimes": 18.0,
+      "marge_euros": 32.0,
+      "marge_pct": 26,
+      "msg_nego": "Bonjour, le casque est vendu avec sa boîte et ses câbles d'origine ? Si oui, acceptes-tu 120 € port compris ?",
+      "pourquoi": "✅ [VALIDÉ 3 CLICS : Revente 175€ vs Neuf bas 229€] Excellente marge potentielle sur l'audio nomade haut de gamme, eBay offrant une belle vitrine internationale/nationale.",
+      "verif": "Historique des ventes réussies sur eBay et annonces comparables sur Vinted.",
+      "lien": "https://www.vinted.fr/catalog?search_text=Casque+Bose+QuietComfort+45&order=price_low_to_high",
+      "lien_prix_bas": "https://www.idealo.fr/prechcat.html?q=Casque+Bose+QuietComfort+45",
+      "rang": 1
+    }
+  ],
+  "derniere_maj": "09/12/2026 18:01",
+  "offres": [],
+  "stock": [],
+  "ventes": []
+}
