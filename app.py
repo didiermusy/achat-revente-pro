@@ -4,18 +4,42 @@ import requests
 import streamlit as st
 from urllib.parse import quote_plus
 
+# Icône personnalisée verte & or dédiée à Achat-Revente Pro (différente de Buteur-Quant)
+CUSTOM_ICON_DATA_URI = (
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E"
+    "%3Crect width='512' height='512' rx='110' fill='%23064e3b'/%3E"
+    "%3Ccircle cx='256' cy='256' r='190' fill='%2310b981' opacity='0.25'/%3E"
+    "%3Ctext x='50%25' y='54%25' font-size='250' text-anchor='middle' dominant-baseline='middle'%3E%F0%9F%92%B0%3C/text%3E"
+    "%3C/svg%3E"
+)
+
 st.set_page_config(
     page_title="Achat-Revente Pro",
-    page_icon="💎",
+    page_icon="💰",
     layout="wide"
 )
 
 REPO = "didiermusy/achat-revente-pro"
 DATA_FILE = "achat_revente_pro_db.json"
 
-st.markdown("""
+st.markdown(f"""
+<script>
+(function() {{
+    const iconUrl = "{CUSTOM_ICON_DATA_URI}";
+    const oldIcons = document.querySelectorAll("link[rel*='icon']");
+    oldIcons.forEach(el => el.remove());
+
+    ['icon', 'shortcut icon', 'apple-touch-icon'].forEach(rel => {{
+        const link = document.createElement('link');
+        link.rel = rel;
+        link.type = 'image/svg+xml';
+        link.href = iconUrl;
+        document.head.appendChild(link);
+    }});
+}})();
+</script>
 <style>
-.status-pill {
+.status-pill {{
     display: inline-block;
     background-color: #1e293b;
     color: #38bdf8;
@@ -24,14 +48,7 @@ st.markdown("""
     font-size: 0.9rem;
     font-weight: 600;
     margin-bottom: 16px;
-}
-.card-box {
-    background-color: #0f172a;
-    border: 1px solid #334155;
-    border-radius: 12px;
-    padding: 18px;
-    margin-bottom: 16px;
-}
+}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -56,7 +73,7 @@ def load_opportunities():
     return []
 
 
-st.title("💎 Achat-Revente Pro — Grosses Marges")
+st.title("💰 Achat-Revente Pro — Grosses Marges")
 
 col_top1, col_top2 = st.columns([3, 1])
 with col_top2:
