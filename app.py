@@ -18,7 +18,6 @@ OPP_FILE = "achat_revente_pro_db.json"
 STOCK_FILE = "stock_inventory_db.json"
 GITHUB_TOKEN = os.environ.get("GH_PAT", "") or st.secrets.get("GH_PAT", "")
 
-# Design Pro Sombre & Épuré optimisé Mobile
 st.markdown("""
 <style>
     .stApp {
@@ -60,7 +59,7 @@ st.markdown("""
         border: 1px solid #1F2937;
         border-radius: 14px;
         padding: 16px;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
     }
     .deal-title {
         font-size: 1.05rem;
@@ -72,6 +71,25 @@ st.markdown("""
         font-size: 0.82rem;
         color: #9CA3AF;
         margin-bottom: 12px;
+    }
+    .step-tag {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+    }
+    .step-new {
+        background: rgba(56, 189, 248, 0.15);
+        color: #38BDF8;
+        border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .step-validated {
+        background: rgba(16, 185, 129, 0.15);
+        color: #10B981;
+        border: 1px solid rgba(16, 185, 129, 0.3);
     }
     .kpi-grid {
         display: grid;
@@ -104,7 +122,6 @@ st.markdown("""
         font-size: 0.82rem;
         color: #FDE68A;
         border-radius: 4px;
-        margin-bottom: 12px;
     }
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
@@ -203,9 +220,6 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-if not GITHUB_TOKEN:
-    st.warning("⚠️ Ajoute `GH_PAT` dans Streamlit → Manage app → Settings → Secrets pour sauvegarder ton stock en ligne.")
-
 en_cours = [s for s in stock if s.get("statut") != "Vendu"]
 vendus = [s for s in stock if s.get("statut") == "Vendu"]
 
@@ -216,14 +230,14 @@ tab1, tab2, tab3 = st.tabs([
 ])
 
 # ==========================================
-# ONGLET 1 : ALERTES & NÉGOCIATION
+# ONGLET 1 : ALERTES -> VALIDATION -> NÉGO
 # ==========================================
 with tab1:
     if st.button("🔄 Actualiser les alertes", use_container_width=True):
         st.rerun()
 
     if not opportunites:
-        st.info("Aucune alerte active. Le robot analyse le marché et t'envoie une notification dès qu'une marge >= 50 € net est validée.")
+        st.info("Aucune alerte en attente. Dès que le robot valide une marge >= 50 € net, elle s'affiche ici.")
     else:
         for i, op in enumerate(opportunites):
             produit = op.get("produit", "Article")
@@ -235,12 +249,20 @@ with tab1:
             marge = float(op.get("marge_nette", 0))
             vigilance = op.get("point_vigilance", "Vérifier facture et numéro de série.")
             nego = op.get("message_negociation", f"Bonjour, je vous prends votre {produit} immédiatement via paiement sécurisé s'il est bien complet.")
+            annonce_acceptee = bool(op.get("annonce_acceptee", False))
 
             q = quote_plus(produit)
             url_annonce = op.get("url_annonce") or f"https://www.leboncoin.fr/recherche?text={q}&sort=price&order=asc"
 
+            badge_html = (
+                '<span class="step-tag step-validated">Étape 2 : Annonce validée • En négociation</span>'
+                if annonce_acceptee else
+                '<span class="step-tag step-new">Étape 1 : Nouvelle alerte à valider</span>'
+            )
+
             st.markdown(f"""
             <div class="deal-card">
+                {badge_html}
                 <div class="deal-title">{produit}</div>
                 <div class="deal-sub">{etat} • Source : {plateforme} • Neuf : {neuf:.0f} €</div>
                 <div class="kpi-grid">
@@ -261,38 +283,65 @@ with tab1:
             </div>
             """, unsafe_allow_html=True)
 
-            c1, c2 = st.columns(2)
-            with c1:
-                st.link_button("🔎 Voir l'annonce", url_annonce, use_container_width=True)
-            with c2:
-                with st.popover("💬 Message négo", use_container_width=True):
-                    st.caption("Copie ce message pour négocier :")
-                    st.code(nego, language=None)
-
-            with st.expander("✅ Négo acceptée ? Ajouter à mon stock"):
-                with st.form(key=f"buy_form_{i}"):
-                    col_a, col_b = st.columns(2)
-                    prix_reel_achat = col_a.number_input("Prix d'achat payé (€)", value=achat, min_value=0.0, step=5.0)
-                    frais_port_achat = col_b.number_input("Frais livraison achat (€)", value=5.0, min_value=0.0, step=1.0)
-                    if st.form_submit_button("📦 Valider l'achat et mettre en stock", use_container_width=True):
-                        nouvel_item = {
-                            "id": f"STK-{int(datetime.now().timestamp())}",
-                            "produit": produit,
-                            "etat": etat,
-                            "date_achat": datetime.now().strftime("%d/%m/%Y"),
-                            "prix_achat_reel": prix_reel_achat,
-                            "frais_achat": frais_port_achat,
-                            "prix_revente_cible": revente,
-                            "prix_neuf": neuf,
-                            "statut": "En transit",
-                            "recu": False,
-                            "prix_vente_reel": 0.0,
-                            "frais_vente": 0.0
-                        }
-                        stock.insert(0, nouvel_item)
-                        github_write_json(STOCK_FILE, stock, f"Achat ajouté en stock : {produit}")
-                        st.success("Article ajouté dans l'onglet '2. Mon Stock' !")
+            # ÉTAPE 1 : Accepter ou rejeter l'annonce AVANT de négocier
+            if not annonce_acceptee:
+                st.link_button("🔎 Aller voir l'annonce d'abord", url_annonce, use_container_width=True)
+                v1, v2 = st.columns(2)
+                with v1:
+                    if st.button("👍 J'accepte l'annonce", key=f"acc_ad_{i}", use_container_width=True):
+                        opportunites[i]["annonce_acceptee"] = True
+                        github_write_json(OPP_FILE, opportunites, f"Annonce acceptée pour négo : {produit}")
                         st.rerun()
+                with v2:
+                    if st.button("👎 Non (Supprimer)", key=f"del_ad_{i}", use_container_width=True):
+                        opportunites.pop(i)
+                        github_write_json(OPP_FILE, opportunites, f"Annonce écartée : {produit}")
+                        st.rerun()
+
+            # ÉTAPE 2 : L'annonce est acceptée -> Négociation & mise en stock
+            else:
+                c1, c2 = st.columns(2)
+                with c1:
+                    st.link_button("🔎 Voir l'annonce", url_annonce, use_container_width=True)
+                with c2:
+                    with st.popover("💬 Message négo", use_container_width=True):
+                        st.caption("Copie ce message pour négocier :")
+                        st.code(nego, language=None)
+
+                d1, d2 = st.columns(2)
+                with d1:
+                    with st.popover("✅ Négo acceptée", use_container_width=True):
+                        with st.form(key=f"buy_form_{i}"):
+                            prix_reel_achat = st.number_input("Prix d'achat accepté (€)", value=achat, min_value=0.0, step=5.0)
+                            frais_port_achat = st.number_input("Frais livraison achat (€)", value=5.0, min_value=0.0, step=1.0)
+                            if st.form_submit_button("📦 Mettre en stock", use_container_width=True):
+                                nouvel_item = {
+                                    "id": f"STK-{int(datetime.now().timestamp())}",
+                                    "produit": produit,
+                                    "etat": etat,
+                                    "date_achat": datetime.now().strftime("%d/%m/%Y"),
+                                    "prix_achat_reel": prix_reel_achat,
+                                    "frais_achat": frais_port_achat,
+                                    "prix_revente_cible": revente,
+                                    "prix_neuf": neuf,
+                                    "statut": "En transit",
+                                    "recu": False,
+                                    "prix_vente_reel": 0.0,
+                                    "frais_vente": 0.0
+                                }
+                                stock.insert(0, nouvel_item)
+                                github_write_json(STOCK_FILE, stock, f"Achat ajouté en stock : {produit}")
+                                opportunites.pop(i)
+                                github_write_json(OPP_FILE, opportunites, f"Alerte transférée en stock : {produit}")
+                                st.rerun()
+
+                with d2:
+                    if st.button("❌ Non acceptée", key=f"reject_{i}", use_container_width=True):
+                        opportunites.pop(i)
+                        github_write_json(OPP_FILE, opportunites, f"Négo refusée/supprimée : {produit}")
+                        st.rerun()
+
+            st.divider()
 
 # ==========================================
 # ONGLET 2 : MON STOCK & GÉNÉRATEUR VENTE
@@ -325,7 +374,7 @@ with tab2:
                 st.rerun()
 
     if not en_cours:
-        st.info("Ton stock actif est vide. Dès que tu valides un achat dans l'onglet Alertes, il apparaît ici.")
+        st.info("Ton stock actif est vide. Dès que tu cliques sur 'Négo acceptée' dans les alertes, le produit arrive ici.")
     else:
         for idx, item in enumerate(stock):
             if item.get("statut") == "Vendu":
@@ -357,7 +406,6 @@ with tab2:
             </div>
             """, unsafe_allow_html=True)
 
-            # Case à cocher réception produit -> déclenche l'annonce de vente idéale
             recu_check = st.checkbox(
                 "✅ J'ai reçu et contrôlé le produit (Générer l'annonce de vente)",
                 value=est_recu,
@@ -371,12 +419,11 @@ with tab2:
 
             if recu_check:
                 titre_vente, texte_vente = generer_annonce_vente(item)
-                with st.container():
-                    st.success(f"🏷️ **Prix de vente idéal conseillé : {cible:.0f} €**")
-                    st.caption("Titre de l'annonce à copier :")
-                    st.code(titre_vente, language=None)
-                    st.caption("Description / Mail de vente prêt à poster :")
-                    st.code(texte_vente, language=None)
+                st.success(f"🏷️ **Prix de vente idéal conseillé : {cible:.0f} €**")
+                st.caption("Titre de l'annonce à copier :")
+                st.code(titre_vente, language=None)
+                st.caption("Description / Mail de vente prêt à poster :")
+                st.code(texte_vente, language=None)
 
             with st.expander("💰 Clôturer la vente (Noter prix de vente & frais)"):
                 with st.form(key=f"sell_form_{item['id']}"):
@@ -389,7 +436,6 @@ with tab2:
                         stock[idx]["prix_vente_reel"] = prix_vente_final
                         stock[idx]["frais_vente"] = frais_livraison_vente
                         github_write_json(STOCK_FILE, stock, f"Vente clôturée : {item['produit']}")
-                        st.success("Vente enregistrée dans ton bilan !")
                         st.rerun()
             st.divider()
 
@@ -423,7 +469,7 @@ with tab3:
     """, unsafe_allow_html=True)
 
     if not vendus:
-        st.info("Aucune vente clôturée pour le moment. Dès que tu valides une vente dans ton stock, ton bénéfice réel apparaît ici.")
+        st.info("Aucune vente clôturée pour le moment.")
     else:
         for v in vendus:
             achat_tot = float(v.get("prix_achat_reel", 0)) + float(v.get("frais_achat", 0))
