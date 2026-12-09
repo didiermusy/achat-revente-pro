@@ -1,30 +1,19 @@
-{
-  "opportunites": [
+[
     {
-      "nom": "Casque Sony WH-1000XM4",
-      "etat": "Comme neuf",
-      "site_achat": "Leboncoin",
-      "site_revente": "eBay",
-      "prix_reel_marche": 195.0,
-      "prix_plus_bas_net": 229.0,
-      "source_prix_bas": "Amazon / Boulanger",
-      "prix_affiche": 130.0,
-      "prix_negocier": 110.0,
-      "frais_achat_port": 6.0,
-      "prix_revente": 165.0,
-      "frais_revente_estimes": 15.0,
-      "marge_euros": 34.0,
-      "marge_pct": 29,
-      "msg_nego": "Bonjour, le casque est vendu avec sa boîte et tous ses accessoires d'origine ? Je vous en propose 110 € frais de port inclus.",
-      "pourquoi": "✅ [VALIDÉ 3 CLICS : Revente 165€ vs Neuf bas 229€] Valeur sûre de l'audio nomade. La demande pour le XM4 reste très forte car son rapport qualité-prix en occasion surpasse le XM5 pour beaucoup d'utilisateurs.",
-      "verif": "Vérifier l'état des coussinets, l'appairage Bluetooth et l'autonomie de la batterie annoncée.",
-      "lien": "https://www.leboncoin.fr/recherche?text=Casque+Sony+WH-1000XM4&sort=price&order=asc",
-      "lien_prix_bas": "https://www.idealo.fr/prechcat.html?q=Casque+Sony+WH-1000XM4",
-      "rang": 1
+        "produit": "Bose QuietComfort Ultra Noir",
+        "etat": "Très bon état + boîte/facture",
+        "plateforme_achat": "Leboncoin",
+        "prix_achat": 220.0,
+        "prix_neuf_plus_bas": 399.0,
+        "prix_revente": 310.0,
+        "frais_estimes": 18.0,
+        "marge_nette": 72.0,
+        "rentabilite_pct": 32.7,
+        "delai_revente": "4 à 8 jours",
+        "point_vigilance": "Tester la connexion Bluetooth et s'assurer de l'absence de micro-rayures.",
+        "message_negociation": "Bonjour, votre article m'intéresse. Si l'état est bien irréprochable avec boîte et facture, je vous le prends immédiatement via paiement sécurisé à 205 €. Cordialement.",
+        "url_annonce": "https://www.leboncoin.fr/recherche?text=Bose+QuietComfort+Ultra+Noir&sort=price&order=asc",
+        "url_lowest": "https://www.idealo.fr/prechcat.html?q=Bose+QuietComfort+Ultra+Noir",
+        "date_scan": "09/12/2026 19:54"
     }
-  ],
-  "derniere_maj": "09/12/2026 18:57",
-  "offres": [],
-  "stock": [],
-  "ventes": []
-}
+]
