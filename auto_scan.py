@@ -1,16 +1,20 @@
 import os
+import re
 import json
 import base64
 import requests
 from urllib.parse import quote_plus
 from datetime import datetime
 from google import genai
+from google.genai import types
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GITHUB_TOKEN = os.environ.get("GH_PAT", "").strip()
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()
 REPO = "didiermusy/achat-revente-pro"
 DATA_FILE = "achat_revente_pro_db.json"
+MODELE_IA = "gemini-3.5-flash-lite"
+
 
 def build_direct_links(nom_produit, plateforme_achat=""):
     q = quote_plus(nom_produit)
@@ -26,6 +30,7 @@ def build_direct_links(nom_produit, plateforme_achat=""):
     url_lowest = f"https://www.idealo.fr/prechcat.html?q={q}"
     return url_annonce, url_lowest
 
+
 def load_github_db():
     url = f"https://api.github.com/repos/{REPO}/contents/{DATA_FILE}"
     headers = {"Authorization": f"token {GITHUB_TOKEN}", "Accept": "application/vnd.github.v3+json"}
@@ -35,17 +40,19 @@ def load_github_db():
         return json.loads(content), r.json().get("sha")
     return {"opportunites": [], "derniere_maj": "", "offres": [], "stock": [], "ventes": []}, None
 
+
 def save_github_db(data, sha=None):
     url = f"https://api.github.com/repos/{REPO}/contents/{DATA_FILE}"
     headers = {"Authorization": f"token {GITHUB_TOKEN}", "Accept": "application/vnd.github.v3+json"}
     content_b64 = base64.b64encode(json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")).decode("utf-8")
     payload = {
         "message": f"Auto-Scan Validé 3 Clics ({datetime.now().strftime('%d/%m %H:%M')})",
-        "content": content_b64
+        "content": content_b64,
     }
     if sha:
         payload["sha"] = sha
     requests.put(url, headers=headers, json=payload, timeout=12)
+
 
 def send_ntfy(title, message):
     if not NTFY_TOPIC:
@@ -54,27 +61,24 @@ def send_ntfy(title, message):
         f"https://ntfy.sh/{NTFY_TOPIC}",
         data=message.encode("utf-8"),
         headers={"Title": title.encode("utf-8"), "Priority": "high", "Tags": "white_check_mark,moneybag"},
-        timeout=8
+        timeout=8,
     )
+
 
 def run_filtered_scan():
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY manquante dans les secrets GitHub.")
 
-    # Gestion automatique des clés AQ.Ab8... (Vertex Express) et AIzaSy...
-    if GEMINI_API_KEY.startswith("AQ."):
-        client = genai.Client(vertexai=True, api_key=GEMINI_API_KEY)
-    else:
-        client = genai.Client(api_key=GEMINI_API_KEY)
-
+    # Force l'endpoint Gemini Developer (generativelanguage.googleapis.com) et non Vertex AI
+    client = genai.Client(api_key=GEMINI_API_KEY, vertexai=False)
     date_str = datetime.now().strftime("%d %B %Y")
 
     prompt = f"""
     Tu es un analyste expert français en achat-revente e-commerce. Nous sommes le {date_str}.
-    Propose 5 candidats d'achat-revente du moment sur des plateformes sécurisées (Vinted, Leboncoin, eBay, Rakuten, Vestiaire Collective, Back Market).
+    Recherche sur le web 5 candidats réels d'achat-revente du moment sur des plateformes sécurisées (Vinted, Leboncoin, eBay, Rakuten, Vestiaire Collective, Back Market).
     Pour chaque produit, estime avec rigueur :
     - `prix_plus_bas_net` : le prix neuf le plus bas constaté actuellement sur le net en France (Idealo / boutiques en promo).
-    - `prix_revente` : ton prix de revente réaliste d'occasion (doit être nettement inférieur au prix du neuf).
+    - `prix_revente` : ton prix de revente réaliste d'occasion (nettement inférieur au prix du neuf).
     - `prix_negocier` : prix d'achat cible après négociation.
     - `frais_achat_port` et `frais_revente_estimes`.
     - `marge_euros` = `prix_revente` - `prix_negocier` - `frais_achat_port` - `frais_revente_estimes`.
@@ -84,11 +88,19 @@ def run_filtered_scan():
     """
 
     resp = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt
+        model=MODELE_IA,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            tools=[types.Tool(google_search=types.GoogleSearch())],
+            temperature=0.1,
+        ),
     )
-    clean_json = resp.text.strip().replace("```json", "").replace("```", "").strip()
-    candidats = json.loads(clean_json)
+    brut = resp.text.strip().replace("```json", "").replace("```", "").strip()
+    d, f = brut.find("["), brut.rfind("]")
+    if d != -1 and f != -1:
+        brut = brut[d : f + 1]
+    brut = re.sub(r",\s*([\]}])", r"\1", brut)
+    candidats = json.loads(brut)
 
     valides = []
     for c in candidats:
@@ -135,9 +147,10 @@ def run_filtered_scan():
     ]
     send_ntfy(
         f"💎 {len(top_valides)} Pépite(s) Validée(s) 3 Clics !",
-        "\n".join(lignes_notif)
+        "\n".join(lignes_notif),
     )
     print(f"{len(top_valides)} opportunité(s) validée(s) et notification envoyée.")
+
 
 if __name__ == "__main__":
     run_filtered_scan()
