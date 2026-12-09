@@ -1,0 +1,23 @@
+name: Scan Achat-Revente Validé 3 Clics
+
+on:
+  schedule:
+    # Exécution automatique tous les 2 jours à 09h30 (heure de Paris)
+    - cron: '30 8 */2 * *'
+  workflow_dispatch: # Permet aussi de lancer un test manuel en 1 clic sur GitHub
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests google-generativeai
+      - name: Lancer le scan filtré 3 clics
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python auto_scan.py
