@@ -4,6 +4,7 @@ import json
 import os
 import requests
 import base64
+from urllib.parse import quote_plus
 from datetime import datetime, timedelta
 import google.generativeai as genai
 
@@ -90,6 +91,15 @@ st.markdown("""
         color: #94a3b8;
         margin-bottom: 12px;
     }
+    .market-benchmark {
+        background: rgba(56, 189, 248, 0.10);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        font-size: 0.85rem;
+        color: #e0f2fe;
+    }
     .price-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -135,15 +145,9 @@ st.markdown("""
         padding: 14px;
         margin-bottom: 10px;
     }
-    .stock-slow-warn {
-        border-left: 5px solid #f59e0b;
-    }
-    .stock-slow-danger {
-        border-left: 5px solid #ef4444;
-    }
-    .stock-ok {
-        border-left: 5px solid #3b82f6;
-    }
+    .stock-slow-warn { border-left: 5px solid #f59e0b; }
+    .stock-slow-danger { border-left: 5px solid #ef4444; }
+    .stock-ok { border-left: 5px solid #3b82f6; }
     .alert-relance {
         background: rgba(245, 158, 11, 0.15);
         border: 1px solid #f59e0b;
@@ -154,11 +158,10 @@ st.markdown("""
         font-size: 0.88rem;
     }
 
-    .stButton > button {
+    .stButton > button, .stLinkButton > a {
         width: 100%;
         border-radius: 10px;
         font-weight: 700;
-        padding: 0.55rem 1rem;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -178,60 +181,104 @@ PLATFORM_FEES = {
     "Back Market (~10 % commission)": 0.10
 }
 
+# ==============================================================================
+# GÉNÉRATION DE LIENS DIRECTS (ANNONCES TRIÉES + COMPARATEUR PRIX LE PLUS BAS)
+# ==============================================================================
+def build_direct_links(nom_produit, plateforme_achat="", lien_ai=""):
+    q = quote_plus(nom_produit)
+    plat = plateforme_achat.lower()
+    if "leboncoin" in plat:
+        url_annonce = f"https://www.leboncoin.fr/recherche?text={q}&sort=price&order=asc"
+    elif "ebay" in plat:
+        url_annonce = f"https://www.ebay.fr/sch/i.html?_nkw={q}&_sop=15&LH_BIN=1"
+    elif "rakuten" in plat:
+        url_annonce = f"https://fr.shopping.rakuten.com/s/{q}?sort=price_asc"
+    elif "vestiaire" in plat:
+        url_annonce = f"https://fr.vestiairecollective.com/search/?q={q}#sortBy=price_asc"
+    elif "back market" in plat or "backmarket" in plat:
+        url_annonce = f"https://www.backmarket.fr/fr-fr/search?q={q}"
+    elif lien_ai and lien_ai.startswith("http"):
+        url_annonce = lien_ai
+    else:
+        url_annonce = f"https://www.vinted.fr/catalog?search_text={q}&order=price_low_to_high"
+
+    # Lien vers le prix le plus bas constaté sur le net (comparateur Idealo + ventes réussies eBay)
+    url_lowest_net = f"https://www.idealo.fr/prechcat.html?q={q}"
+    url_sold_market = f"https://www.ebay.fr/sch/i.html?_nkw={q}&LH_Complete=1&LH_Sold=1&_sop=13"
+    return url_annonce, url_lowest_net, url_sold_market
+
 DEFAULT_OPPORTUNITIES = [
     {
         "rang": 1,
-        "nom": "Coffret Pokémon — ETB Édition Spéciale / 30e Anniversaire",
+        "nom": "Coffret Pokémon ETB Flammes Obsidiennes / 151 Scellé",
         "etat": "Neuf sous blister scellé",
-        "site_achat": "Vinted / Leboncoin",
+        "site_achat": "Vinted",
         "site_revente": "eBay / Leboncoin",
-        "lien": "https://www.vinted.fr/catalog?search_text=ETB%20Pokemon%20scelle",
-        "prix_affiche": 145.0,
-        "prix_negocier": 120.0,
+        "lien": "https://www.vinted.fr/catalog?search_text=ETB%20Pokemon%20scelle&order=price_low_to_high",
+        "lien_prix_bas": "https://www.idealo.fr/prechcat.html?q=ETB+Pokemon",
+        "prix_reel_marche": "175 € – 195 € (ventes réussies récentes)",
+        "prix_plus_bas_net": 159.0,
+        "source_prix_bas": "Boutiques spécialisées / Rakuten",
+        "prix_affiche": 135.0,
+        "prix_negocier": 115.0,
         "frais_achat_port": 6.5,
-        "prix_revente": 190.0,
+        "prix_revente": 185.0,
         "frais_revente_estimes": 12.0,
         "marge_euros": 51.5,
-        "marge_pct": 41,
-        "pourquoi": "Forte tension sur les coffrets scellés en décembre pour les cadeaux de Noël des collectionneurs, avec ruptures fréquentes en magasin.",
+        "marge_pct": 42,
+        "msg_nego": "Bonjour, votre coffret m'intéresse beaucoup. Seriez-vous d'accord pour 115 € avec achat immédiat via le paiement sécurisé ? Merci !",
+        "pourquoi": "Forte tension sur les coffrets scellés en décembre pour les cadeaux de Noël des collectionneurs, avec ruptures en magasin.",
         "verif": "Cellophane d'origine intact sans recollage, coins non enfoncés, vendeur avec minimum 10 avis positifs, paiement intégré uniquement."
     },
     {
         "rang": 2,
-        "nom": "Console Nintendo Switch OLED (Édition Collector ou Blanche)",
+        "nom": "Console Nintendo Switch OLED Blanche Complète",
         "etat": "Très bon état complet avec boîte",
-        "site_achat": "Leboncoin / Rakuten",
+        "site_achat": "Leboncoin",
         "site_revente": "Leboncoin / eBay",
-        "lien": "https://www.leboncoin.fr/recherche?text=Nintendo%20Switch%20OLED%20boite",
-        "prix_affiche": 210.0,
+        "lien": "https://www.leboncoin.fr/recherche?text=Nintendo%20Switch%20OLED%20boite&sort=price&order=asc",
+        "lien_prix_bas": "https://www.idealo.fr/prechcat.html?q=Nintendo+Switch+OLED",
+        "prix_reel_marche": "240 € – 260 € (occasion complète)",
+        "prix_plus_bas_net": 289.0,
+        "source_prix_bas": "Neuf promo (Idealo / Cdiscount)",
+        "prix_affiche": 205.0,
         "prix_negocier": 180.0,
         "frais_achat_port": 7.5,
-        "prix_revente": 250.0,
-        "frais_revente_estimes": 14.5,
+        "prix_revente": 248.0,
+        "frais_revente_estimes": 12.5,
         "marge_euros": 48.0,
         "marge_pct": 26,
-        "pourquoi": "Cadeau familial très recherché jusqu'à Noël par les acheteurs cherchant un pack complet prêt à offrir sous le sapin.",
-        "verif": "Photo écran allumé sans rayure, Joy-Con sans drift, dock + câbles officiels, numéro de série visible, vendeur noté 4,5/5 min."
+        "msg_nego": "Bonjour, votre Switch OLED est-elle toujours disponible ? Si l'écran est sans rayure et complète avec boîte, je vous la prends aujourd'hui à 180 €. Cordialement.",
+        "pourquoi": "Cadeau familial très recherché jusqu'à Noël par les acheteurs cherchant un pack complet prêt à offrir.",
+        "verif": "Photo écran allumé sans rayure, Joy-Con sans drift, dock + câbles officiels, vendeur noté 4,5/5 min."
     },
     {
         "rang": 3,
-        "nom": "Doudoune The North Face 1996 Retro Nuptse (Noire, Taille M/L)",
+        "nom": "Doudoune The North Face 1996 Retro Nuptse Noire",
         "etat": "Très bon état",
-        "site_achat": "Vinted / Vestiaire Collective",
+        "site_achat": "Vinted",
         "site_revente": "Vinted / Vestiaire Collective",
-        "lien": "https://www.vinted.fr/catalog?search_text=The%20North%20Face%20Nuptse%201996",
-        "prix_affiche": 150.0,
-        "prix_negocier": 125.0,
+        "lien": "https://www.vinted.fr/catalog?search_text=The%20North%20Face%20Nuptse%201996&order=price_low_to_high",
+        "lien_prix_bas": "https://www.idealo.fr/prechcat.html?q=The+North+Face+1996+Retro+Nuptse",
+        "prix_reel_marche": "180 € – 205 € (seconde main vérifiée)",
+        "prix_plus_bas_net": 265.0,
+        "source_prix_bas": "Neuf soldé (Idealo / Zalando)",
+        "prix_affiche": 145.0,
+        "prix_negocier": 120.0,
         "frais_achat_port": 8.5,
-        "prix_revente": 190.0,
+        "prix_revente": 185.0,
         "frais_revente_estimes": 11.5,
         "marge_euros": 45.0,
-        "marge_pct": 34,
+        "marge_pct": 35,
+        "msg_nego": "Bonjour, superbe doudoune ! Auriez-vous une photo de l'étiquette holographique intérieure ? Si tout est ok, je vous fais une offre immédiate à 120 €.",
         "pourquoi": "Pic saisonnier hivernal maximal en décembre sur cette pièce iconique très demandée.",
         "verif": "Photo nette de l'étiquette holographique intérieure, broderie régulière, fermetures YKK, vendeur avec historique d'avis vérifiés."
     }
 ]
 
+# ==============================================================================
+# PERSISTANCE CLOUD (GITHUB SYNC) & NOTIFICATIONS ANDROID (NTFY)
+# ==============================================================================
 def load_data():
     token = st.secrets.get("GITHUB_TOKEN", "")
     repo = st.secrets.get("GITHUB_REPO", "")
@@ -302,6 +349,9 @@ def send_ntfy_alert(title, message, priority="default"):
     except Exception:
         return False
 
+# ==============================================================================
+# MOTEUR IA : RECHERCHE PRIX RÉEL MARCHÉ + PRIX LE PLUS BAS SUR LE NET
+# ==============================================================================
 def scan_market_ai():
     api_key = st.secrets.get("GEMINI_API_KEY", "")
     if not api_key:
@@ -315,18 +365,27 @@ def scan_market_ai():
     Identifie les 3 MEILLEURES opportunités d'achat-revente du moment en tenant compte de la saison ({date_str}).
     Règles impératives :
     1. Uniquement sur des plateformes sécurisées avec protection acheteur : Vinted, Leboncoin, Vestiaire Collective, StockX, Easycash, eBay, Rakuten, Back Market, Catawiki, Chrono24, Facebook Marketplace.
-    2. Produits à très forte demande et rotation rapide (mode, luxe, sneakers, montres, sacs, tech, consoles, jeux vidéo, cartes Pokémon, jouets).
-    3. Inclus une estimation réaliste des frais de port/protection à l'achat (`frais_achat_port`) et des frais totaux de revente/port/emballage (`frais_revente_estimes`).
-    4. `marge_euros` = `prix_revente` - `prix_negocier` - `frais_achat_port` - `frais_revente_estimes`.
-    5. Classe les 3 produits du plus gros gain net (`marge_euros`) au plus petit.
-    6. Fournis un lien de recherche directe valide sur Vinted ou Leboncoin pour chaque produit.
+    2. Produits précis (Marque + Modèle exact) à très forte demande et rotation rapide.
+    3. Pour chaque produit, donne :
+       - `prix_reel_marche` : la fourchette réelle constatée des ventes réussies en France (ex: "175 € – 195 €").
+       - `prix_plus_bas_net` : le prix le plus bas actuellement constaté sur le net en France (nombre float, ex: 159.0).
+       - `source_prix_bas` : où ce prix le plus bas est constaté (ex: "Idealo / Rakuten" ou "Vinted prix bas").
+    4. Inclus `frais_achat_port` et `frais_revente_estimes` réalistes.
+    5. `marge_euros` = `prix_revente` - `prix_negocier` - `frais_achat_port` - `frais_revente_estimes`.
+    6. Classe les 3 produits du plus gros gain net (`marge_euros`) au plus petit.
+    7. Rédige un `msg_nego` court, poli et prêt à envoyer au vendeur pour obtenir `prix_negocier`.
 
     Réponds UNIQUEMENT en JSON valide (une liste de 3 objets) avec exactement ces clés :
-    rang (1, 2, 3), nom, etat, site_achat, site_revente, lien, prix_affiche (float), prix_negocier (float), frais_achat_port (float), prix_revente (float), frais_revente_estimes (float), marge_euros (float), marge_pct (int), pourquoi (1 phrase), verif (1 phrase précise de contrôle authenticité/état).
+    rang (1, 2, 3), nom, etat, site_achat, site_revente, prix_reel_marche, prix_plus_bas_net (float), source_prix_bas, prix_affiche (float), prix_negocier (float), frais_achat_port (float), prix_revente (float), frais_revente_estimes (float), marge_euros (float), marge_pct (int), msg_nego, pourquoi (1 phrase), verif (1 phrase précise de contrôle authenticité/état).
     """
     resp = model.generate_content(prompt)
     clean_json = resp.text.strip().replace("```json", "").replace("```", "").strip()
-    return json.loads(clean_json)
+    items = json.loads(clean_json)
+    for it in items:
+        u_ann, u_low, _ = build_direct_links(it["nom"], it.get("site_achat", ""))
+        it["lien"] = u_ann
+        it["lien_prix_bas"] = u_low
+    return items
 
 def generate_ai_listing(produit, etat, prix_achat_total, plateforme):
     api_key = st.secrets.get("GEMINI_API_KEY", "")
@@ -377,7 +436,7 @@ github_connected = bool(st.secrets.get("GITHUB_TOKEN", "") and st.secrets.get("G
 st.markdown(f"""
 <div class="hero-banner">
     <div class="hero-title">💎 Didier — Achat-Revente Pro</div>
-    <div class="hero-sub">Radar d'opportunités, gestion de stock & pilotage des marges nettes</div>
+    <div class="hero-sub">Radar prix réel marché, comparateur prix bas & gestion des marges nettes</div>
     <div>
         <span class="status-pill">🕒 MàJ : {db['derniere_maj']}</span>
         <span class="status-pill">{'☁️ GITHUB SYNC ACTIF' if github_connected else '💾 MODE LOCAL'}</span>
@@ -411,13 +470,13 @@ tab_radar, tab_gestion, tab_annonce = st.tabs([
 ])
 
 # ------------------------------------------------------------------------------
-# ONGLET 1 : TOP 3 OPPORTUNITÉS
+# ONGLET 1 : TOP 3 OPPORTUNITÉS + PRIX RÉEL + PRIX PLUS BAS NET
 # ------------------------------------------------------------------------------
 with tab_radar:
     col_scan, col_notif = st.columns([3, 1])
     with col_scan:
         if st.button("🚀 Scanner 3 nouvelles pépites maintenant", type="primary"):
-            with st.spinner("Analyse des tendances, frais de port et marges nettes..."):
+            with st.spinner("Analyse des ventes réelles, prix le plus bas sur le net et marges nettes..."):
                 try:
                     new_ops = scan_market_ai()
                     if new_ops:
@@ -426,7 +485,7 @@ with tab_radar:
                         save_data(db)
                         msg = "\n".join([f"#{x['rang']} {x['nom']} (+{x['marge_euros']}€ net)" for x in new_ops])
                         send_ntfy_alert("💎 Top 3 Achat-Revente prêt !", msg)
-                        st.success("Top 3 actualisé et sauvegardé !")
+                        st.success("Top 3 actualisé avec les prix marché et liens directs !")
                         st.rerun()
                 except Exception as e:
                     st.error(f"Erreur d'analyse : {e}")
@@ -437,18 +496,46 @@ with tab_radar:
             else:
                 st.toast("Configure NTFY_TOPIC dans les secrets.")
 
+    # Outil rapide de vérification manuelle sur n'importe quel produit repéré
+    with st.expander("🔎 Vérifier le prix réel & le prix le plus bas d'un produit repéré"):
+        q_custom = st.text_input("Tape le nom exact d'un article (ex: AirPods Pro 2, Lego Star Wars 75355...)")
+        if q_custom:
+            u_vinted = f"https://www.vinted.fr/catalog?search_text={quote_plus(q_custom)}&order=price_low_to_high"
+            u_lbc = f"https://www.leboncoin.fr/recherche?text={quote_plus(q_custom)}&sort=price&order=asc"
+            u_low = f"https://www.idealo.fr/prechcat.html?q={quote_plus(q_custom)}"
+            u_sold = f"https://www.ebay.fr/sch/i.html?_nkw={quote_plus(q_custom)}&LH_Complete=1&LH_Sold=1&_sop=13"
+            lk1, lk2 = st.columns(2)
+            lk1.link_button("🟢 Annonces Vinted (Prix ↑)", u_vinted)
+            lk2.link_button("🟠 Annonces Leboncoin (Prix ↑)", u_lbc)
+            lk3, lk4 = st.columns(2)
+            lk3.link_button("📉 Prix le plus bas Net (Idealo)", u_low)
+            lk4.link_button("✅ Ventes réelles réussies (eBay)", u_sold)
+
     st.caption("🛡️ Sécurité : Aucun achat automatique. Les marges incluent les frais de port/plateforme estimés et restent indicatives.")
 
     for item in db.get("opportunites", []):
+        u_annonce, u_lowest, u_sold = build_direct_links(
+            item["nom"],
+            item.get("site_achat", item.get("site", "")),
+            item.get("lien", "")
+        )
+        prix_reel_str = item.get("prix_reel_marche", f"{item['prix_revente']:.0f} € (moyenne constatée)")
+        prix_bas_val = item.get("prix_plus_bas_net", item["prix_revente"])
+        source_bas_str = item.get("source_prix_bas", "Comparateur Net")
+
         st.markdown(f"""
         <div class="deal-card">
-            <span class="deal-rank">Pépite #{item['rang']} • {item.get('site_achat', item.get('site', 'Plateforme sécurisée'))}</span>
+            <span class="deal-rank">Pépite #{item['rang']} • Achat : {item.get('site_achat', item.get('site', 'Plateforme sécurisée'))}</span>
             <div class="deal-title">{item['nom']}</div>
-            <div class="deal-meta">📦 État : <b>{item['etat']}</b> &nbsp;|&nbsp; 🎯 Revente conseillée : <b>{item.get('site_revente', 'Vinted / Leboncoin')}</b></div>
+            <div class="deal-meta">📦 État : <b>{item['etat']}</b> &nbsp;|&nbsp; 🎯 Revente : <b>{item.get('site_revente', 'Vinted / Leboncoin')}</b></div>
+            <div class="market-benchmark">
+                📊 <b>Prix réel du marché :</b> {prix_reel_str}<br>
+                🏷️ <b>Prix le plus bas sur le net :</b> <span style="color:#38bdf8; font-weight:700;">{prix_bas_val:.0f} €</span> ({source_bas_str})
+            </div>
             <div class="price-grid">
-                <div class="price-box">🏷️ Prix affiché<span class="price-val">{item['prix_affiche']:.0f} €</span></div>
+                <div class="price-box">🏷️ Prix annonce<span class="price-val">{item['prix_affiche']:.0f} €</span></div>
                 <div class="price-box">🤝 À négocier<span class="price-val" style="color:#fbbf24;">{item['prix_negocier']:.0f} € (+{item.get('frais_achat_port', 6):.1f}€ port)</span></div>
-                <div class="price-box">💰 Prix revente<span class="price-val" style="color:#38bdf8;">{item['prix_revente']:.0f} €</span></div>
+                <div class="price-box">💰 Revente visée<span class="price-val" style="color:#38bdf8;">{item['prix_revente']:.0f} €</span></div>
                 <div class="price-box">🧾 Frais revente/envoi<span class="price-val" style="color:#f87171;">-{item.get('frais_revente_estimes', 10):.1f} €</span></div>
             </div>
             <div class="margin-banner">
@@ -459,11 +546,35 @@ with tab_radar:
         </div>
         """, unsafe_allow_html=True)
 
-        c1, c2, c3 = st.columns(3)
+        # Ligne 1 de boutons : Liens directs Annonce / Prix le plus bas / Ventes réelles
+        l1, l2, l3 = st.columns(3)
+        with l1:
+            st.link_button("🎯 Lien Annonce", u_annonce)
+        with l2:
+            st.link_button("📉 Prix bas Net", item.get("lien_prix_bas", u_lowest))
+        with l3:
+            st.link_button("📊 Ventes réelles", u_sold)
+
+        # Simulateur de marge rapide + Message de négociation prêt à copier
+        with st.expander("🧮 Simulateur marge & Message de négociation"):
+            sc1, sc2, sc3 = st.columns(3)
+            sim_achat = sc1.number_input("Ton prix négocié (€)", value=float(item["prix_negocier"]), step=1.0, key=f"sim_a_{item['rang']}")
+            sim_port = sc2.number_input("Port achat (€)", value=float(item.get("frais_achat_port", 6.0)), step=0.5, key=f"sim_p_{item['rang']}")
+            sim_vente = sc3.number_input("Ta revente (€)", value=float(item["prix_revente"]), step=1.0, key=f"sim_v_{item['rang']}")
+            frais_rev = float(item.get("frais_revente_estimes", 10.0))
+            marge_sim = sim_vente - sim_achat - sim_port - frais_rev
+            pct_sim = int(round((marge_sim / (sim_achat + sim_port)) * 100)) if (sim_achat + sim_port) > 0 else 0
+            st.info(f"💶 **Marge nette recalculée :** **{marge_sim:+.2f} €** ({pct_sim} %) après {frais_rev:.1f} € de frais de revente.")
+            st.text_input(
+                "💬 Message prêt à copier au vendeur :",
+                value=item.get("msg_nego", f"Bonjour, votre article m'intéresse. Seriez-vous d'accord pour {int(sim_achat)} € avec paiement sécurisé immédiat ? Merci !"),
+                key=f"msg_{item['rang']}"
+            )
+
+        # Ligne 2 de boutons : Suivi offre / Achat effectué
+        c1, c2 = st.columns(2)
         with c1:
-            st.link_button("🔎 Voir annonces", item["lien"])
-        with c2:
-            if st.button("🤝 Noter offre", key=f"off_{item['rang']}"):
+            if st.button("🤝 Noter offre envoyée", key=f"off_{item['rang']}"):
                 db["offres"].append({
                     "produit": item["nom"],
                     "prix_propose": float(item["prix_negocier"]),
@@ -474,7 +585,7 @@ with tab_radar:
                 save_data(db)
                 st.toast("Offre ajoutée au suivi !")
                 st.rerun()
-        with c3:
+        with c2:
             if st.button("✅ J'ai acheté !", key=f"buy_{item['rang']}"):
                 st.session_state[f"show_buy_{item['rang']}"] = True
 
@@ -513,7 +624,6 @@ with tab_radar:
 # ONGLET 2 : GESTION STOCK, OFFRES, VENTES & FISC (DAC7)
 # ------------------------------------------------------------------------------
 with tab_gestion:
-    # 1. INDICATEURS FINANCIERS & SEUILLAGE FISCAL
     st.subheader("📈 Tableau de Bord Financier & DAC7")
     ventes_list = db.get("ventes", [])
     stock_list = db.get("stock", [])
@@ -541,7 +651,6 @@ with tab_gestion:
 
     st.divider()
 
-    # 2. GESTION DU STOCK ACTIF & DÉTECTION DES PRODUITS LENTS
     st.subheader("📦 Mon Stock en Vente & Rotation")
     with st.expander("➕ Ajouter manuellement un produit acheté"):
         with st.form("form_manual_stock"):
@@ -644,7 +753,6 @@ with tab_gestion:
 
     st.divider()
 
-    # 3. SUIVI DES OFFRES EN COURS
     st.subheader("🤝 Mes Offres en Cours")
     with st.expander("➕ Noter une nouvelle offre"):
         o_prod = st.text_input("Produit visé")
@@ -676,7 +784,6 @@ with tab_gestion:
             save_data(db)
             st.rerun()
 
-    # 4. HISTORIQUE DES VENTES RÉALISÉES
     if ventes_list:
         st.divider()
         st.subheader("🏆 Historique des Ventes & Marges Réelles")
