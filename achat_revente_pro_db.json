@@ -15,22 +15,5 @@
         "url_annonce": "https://www.leboncoin.fr/recherche?text=GoPro+Hero+11+Black&sort=price&order=asc",
         "url_lowest": "https://www.idealo.fr/prechcat.html?q=GoPro+Hero+11+Black",
         "date_scan": "09/12/2026 22:35"
-    },
-    {
-        "produit": "Sony WH-1000XM5 Noir",
-        "etat": "Très bon état + boîte/facture",
-        "plateforme_achat": "Leboncoin",
-        "prix_achat": 180.0,
-        "prix_neuf_plus_bas": 349.0,
-        "prix_revente": 260.0,
-        "frais_estimes": 15.0,
-        "marge_nette": 65.0,
-        "rentabilite_pct": 36.1,
-        "delai_revente": "3 à 5 jours",
-        "point_vigilance": "Vérifier l'état des coussinets, l'absence de grésillements et la présence de la facture d'origine.",
-        "message_negociation": "Bonjour, votre article m'intéresse. Si l'état est bien irréprochable avec boîte et facture, je vous le prends immédiatement via paiement sécurisé à 170 €. Cordialement.",
-        "url_annonce": "https://www.leboncoin.fr/recherche?text=Sony+WH-1000XM5+Noir&sort=price&order=asc",
-        "url_lowest": "https://www.idealo.fr/prechcat.html?q=Sony+WH-1000XM5+Noir",
-        "date_scan": "09/12/2026 22:35"
     }
 ]
