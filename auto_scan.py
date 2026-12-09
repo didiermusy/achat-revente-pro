@@ -61,7 +61,12 @@ def run_filtered_scan():
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY manquante dans les secrets GitHub.")
 
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    # Gestion automatique des clés AQ.Ab8... (Vertex Express) et AIzaSy...
+    if GEMINI_API_KEY.startswith("AQ."):
+        client = genai.Client(vertexai=True, api_key=GEMINI_API_KEY)
+    else:
+        client = genai.Client(api_key=GEMINI_API_KEY)
+
     date_str = datetime.now().strftime("%d %B %Y")
 
     prompt = f"""
