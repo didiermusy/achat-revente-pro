@@ -1,22 +1,5 @@
 [
     {
-        "produit": "GoPro Hero 12 Black",
-        "etat": "Très bon état + boîte/facture",
-        "plateforme_achat": "Leboncoin",
-        "prix_achat": 200.0,
-        "prix_neuf_plus_bas": 384.0,
-        "prix_revente": 290.0,
-        "frais_estimes": 18.0,
-        "marge_nette": 72.0,
-        "rentabilite_pct": 36.0,
-        "delai_revente": "4 à 8 jours",
-        "point_vigilance": "Contrôler l'état immaculé des deux écrans (sans micro-rayures) et la présence de la facture.",
-        "message_negociation": "Bonjour, votre article m'intéresse. Si l'état est bien irréprochable avec boîte et facture, je vous le prends immédiatement via paiement sécurisé à 180 €. Cordialement.",
-        "url_annonce": "https://www.leboncoin.fr/recherche?text=GoPro+Hero+12+Black&sort=price&order=asc",
-        "url_lowest": "https://www.idealo.fr/prechcat.html?q=GoPro+Hero+12+Black",
-        "date_scan": "10/12/2026 11:07"
-    },
-    {
         "produit": "Sony WH-1000XM5 Noir",
         "etat": "Très bon état + boîte/facture",
         "plateforme_achat": "Leboncoin",
