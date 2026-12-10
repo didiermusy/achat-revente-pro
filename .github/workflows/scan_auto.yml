@@ -2,12 +2,16 @@ name: Scan Achat-Revente Validé 3 Clics
 
 on:
   schedule:
-    - cron: '*/30 7-9,11-13,17-21 * * *'
+    # 4 scans ciblés/jour (heures UTC = -1h en hiver / -2h en été par rapport à Paris) :
+    # Matin (8h30), Midi (12h30), Fin d'après-midi (18h00), Soirée (21h00)
+    - cron: '30 7,11 * * *'
+    - cron: '0 17,20 * * *'
   workflow_dispatch:
 
 jobs:
   scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
