@@ -54,12 +54,19 @@ st.markdown("""
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
     }
+    .pro-badges {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
     .pro-badge {
         background: rgba(16, 185, 129, 0.15);
         color: #34D399;
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         font-weight: 700;
-        padding: 5px 11px;
+        padding: 5px 10px;
         border-radius: 999px;
         border: 1px solid rgba(16, 185, 129, 0.35);
     }
@@ -112,6 +119,17 @@ st.markdown("""
         color: #94A3B8;
         margin-bottom: 12px;
     }
+    .kpi-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        background: #090D16;
+        padding: 10px 8px;
+        border-radius: 12px;
+        border: 1px solid #1E293B;
+        margin-bottom: 10px;
+        text-align: center;
+    }
     .kpi-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -124,15 +142,18 @@ st.markdown("""
         text-align: center;
     }
     .kpi-label {
-        font-size: 0.7rem;
+        font-size: 0.68rem;
         color: #94A3B8;
         text-transform: uppercase;
         letter-spacing: 0.04em;
     }
     .kpi-val {
-        font-size: 1.08rem;
+        font-size: 1.04rem;
         font-weight: 800;
         color: #F8FAFC;
+    }
+    .kpi-amber {
+        color: #FBBF24;
     }
     .kpi-green {
         color: #10B981;
@@ -281,12 +302,15 @@ if isinstance(opportunites, dict):
     opportunites = opportunites.get("opportunites", [])
 stock = github_read_json(STOCK_FILE, [])
 
-maj_date = opportunites[0].get("date_scan", "Synchronisé") if opportunites else "À jour"
+maj_date = opportunites[0].get("date_scan", "À jour") if opportunites else "À jour"
 
 st.markdown(f"""
 <div class="pro-header">
     <div class="pro-title">💼 Achat-Revente Pro</div>
-    <div class="pro-badge">● MàJ {maj_date}</div>
+    <div class="pro-badges">
+        <div class="pro-badge">☁️ GITHUB SYNC</div>
+        <div class="pro-badge">● {maj_date}</div>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -304,7 +328,7 @@ tab1, tab2, tab3 = st.tabs([
 # =========================================================
 with tab1:
     if not opportunites:
-        st.info("Aucune alerte en cours. Dès que le scanner valide une pépite >= 50 € net, elle s'affiche ici.")
+        st.info("Aucune alerte en cours. Dès que le scanner valide une pépite >= 50 € net (rotation rapide), elle s'affiche ici.")
         if st.button("🔄 Vérifier les nouvelles alertes", type="primary", use_container_width=True):
             st.rerun()
     else:
@@ -313,15 +337,18 @@ with tab1:
             etat = op.get("etat", "Très bon état")
             plateforme = op.get("plateforme_achat", "Leboncoin / Vinted")
             achat = float(op.get("prix_achat", 0))
+            vendeur = float(op.get("prix_vendeur", achat))
             revente = float(op.get("prix_revente", 0))
             neuf = float(op.get("prix_neuf_plus_bas", 0))
             marge = float(op.get("marge_nette", 0))
+            delai = op.get("delai_revente", "< 7 jours")
             vigilance = op.get("point_vigilance", "Vérifier facture et numéro de série.")
             nego = op.get("message_negociation", f"Bonjour, je vous prends votre {produit} immédiatement via paiement sécurisé s'il est bien complet.")
             etape_validee = bool(op.get("annonce_acceptee", False))
 
             q = quote_plus(produit)
             url_annonce = op.get("url_annonce") or f"https://www.leboncoin.fr/recherche?text={q}&sort=price&order=asc"
+            url_lowest = op.get("url_lowest") or f"https://www.idealo.fr/prechcat.html?q={q}"
 
             # Barre de progression visuelle
             s1_cls = "step-pill step-done" if etape_validee else "step-pill step-active"
@@ -335,14 +362,18 @@ with tab1:
                     <div class="step-pill">3. Stock & Revente</div>
                 </div>
                 <div class="deal-title">{produit}</div>
-                <div class="deal-sub">{etat} • {plateforme} • Neuf : {neuf:.0f} €</div>
-                <div class="kpi-grid">
+                <div class="deal-sub">{etat} • {plateforme} • Neuf : {neuf:.0f} € • ⚡ Revente : {delai}</div>
+                <div class="kpi-grid-4">
+                    <div>
+                        <div class="kpi-label">Prix vendeur</div>
+                        <div class="kpi-val kpi-amber">{vendeur:.0f} €</div>
+                    </div>
                     <div>
                         <div class="kpi-label">Achat visé</div>
                         <div class="kpi-val">{achat:.0f} €</div>
                     </div>
                     <div>
-                        <div class="kpi-label">Revente idéale</div>
+                        <div class="kpi-label">Revente</div>
                         <div class="kpi-val">{revente:.0f} €</div>
                     </div>
                     <div>
@@ -354,8 +385,12 @@ with tab1:
             </div>
             """, unsafe_allow_html=True)
 
-            # BOUTON BLEU : Voir l'annonce en ligne
-            st.link_button("🔎 1. VOIR L'ANNONCE EN LIGNE", url_annonce, use_container_width=True)
+            # BOUTONS LIENS EXTERNES : Annonce directe + Vérification prix neuf Idealo
+            l1, l2 = st.columns([2, 1])
+            with l1:
+                st.link_button("🔎 1. VOIR L'ANNONCE EN LIGNE", url_annonce, use_container_width=True)
+            with l2:
+                st.link_button("🏷️ PRIX NEUF", url_lowest, use_container_width=True)
 
             # ÉTAPE 1 : Accepter l'annonce déclenche les boutons de négo
             if not etape_validee:
@@ -432,7 +467,7 @@ with tab2:
                     "prix_achat_reel": m_achat,
                     "frais_achat": m_frais,
                     "prix_revente_cible": m_cible,
-                    "prix_neuf": round(m_cible * 1.3),
+                    "prix_neuf": round(m_cible * 1.35),
                     "statut": "En transit",
                     "recu": False,
                     "prix_vente_reel": 0.0,
