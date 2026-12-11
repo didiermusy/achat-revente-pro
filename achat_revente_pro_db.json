@@ -1,1 +1,38 @@
-[]
+[
+    {
+        "produit": "Casque Sony WH-1000XM5 Noir",
+        "etat": "Comme neuf + boîte/facture",
+        "plateforme_achat": "Leboncoin",
+        "url_annonce": "https://www.leboncoin.fr/ad/photo_audio_video/2854000002",
+        "prix_vendeur": 160.0,
+        "prix_achat": 140.0,
+        "prix_neuf_plus_bas": 329.0,
+        "prix_revente": 230.0,
+        "frais_estimes": 15.0,
+        "marge_nette": 75.0,
+        "rentabilite_pct": 53.6,
+        "delai_revente": "2 à 5 jours",
+        "point_vigilance": "Contrôler l'état des coussinets, la présence des accessoires d'origine (câble, housse) et la facture d'achat.",
+        "message_negociation": "Bonjour, votre article m'intéresse. Si l'état est bien irréprochable avec boîte et facture, je vous le prends immédiatement via paiement sécurisé à 140 €. Cordialement.",
+        "url_lowest": "https://www.idealo.fr/prechcat.html?q=Casque+Sony+WH-1000XM5+Noir",
+        "date_scan": "11/12/2026 09:24"
+    },
+    {
+        "produit": "Apple AirPods Pro (2e génération) MagSafe USB-C",
+        "etat": "Comme neuf + boîte/facture",
+        "plateforme_achat": "Leboncoin",
+        "url_annonce": "https://www.leboncoin.fr/ad/photo_audio_video/2854000001",
+        "prix_vendeur": 120.0,
+        "prix_achat": 105.0,
+        "prix_neuf_plus_bas": 249.0,
+        "prix_revente": 175.0,
+        "frais_estimes": 12.0,
+        "marge_nette": 58.0,
+        "rentabilite_pct": 55.2,
+        "delai_revente": "1 à 3 jours",
+        "point_vigilance": "Vérifier l'authenticité via le numéro de série dans les réglages iOS et la correspondance sur la facture d'origine.",
+        "message_negociation": "Bonjour, votre article m'intéresse. Si l'état est bien irréprochable avec boîte et facture, je vous le prends immédiatement via paiement sécurisé à 105 €. Cordialement.",
+        "url_lowest": "https://www.idealo.fr/prechcat.html?q=Apple+AirPods+Pro+%282e+g%C3%A9n%C3%A9ration%29+MagSafe+USB-C",
+        "date_scan": "11/12/2026 09:24"
+    }
+]
